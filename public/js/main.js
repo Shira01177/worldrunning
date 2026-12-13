@@ -1,11 +1,13 @@
 import { RunnerGame } from "./game.js";
+import { t, applyTranslations, toggleLang } from "./i18n.js";
 import { ensureUser, loadPlayer, savePlayer, saveScore, loadLeaderboard, emptyPlayer, USE_EMULATOR } from "./firebase.js";
 
+// Item names and descriptions come from i18n.js: item.<key>.name / item.<key>.desc
 const SHOP = [
-  { key: "shield", icon: "🛡️", name: "מגן", desc: "הריצה הבאה מתחילה עם מגן שסופג פגיעה אחת", price: 60 },
-  { key: "magnet", icon: "🧲", name: "מגנט", desc: "מושך מטבעות ב-15 השניות הראשונות של הריצה הבאה", price: 40 },
-  { key: "doubleCoins", icon: "✖️2", name: "כפל מטבעות", desc: "כל מטבע שווה 2 לאורך כל הריצה הבאה", price: 90 },
-  { key: "doubleJump", icon: "🦘", name: "קפיצה כפולה", desc: "קנייה אחת, לתמיד: קפיצה נוספת באוויר", price: 250, permanent: true },
+  { key: "shield", icon: "🛡️", price: 60 },
+  { key: "magnet", icon: "🧲", price: 40 },
+  { key: "doubleCoins", icon: "✖️2", price: 90 },
+  { key: "doubleJump", icon: "🦘", price: 250, permanent: true },
 ];
 
 const NICK_RE = /^[\p{L}\p{N} _\-]{2,16}$/u;
@@ -27,9 +29,12 @@ function show(name) {
   current = name;
 }
 
-function setStatus(id, text, isError = false) {
+// Status lines remember their text key, so they can be re-translated when the language changes.
+const statuses = {};
+function setStatus(id, key, isError = false, vars = {}) {
+  statuses[id] = { key, isError, vars };
   const el = $(id);
-  el.textContent = text;
+  el.textContent = key ? t(key, vars) : "";
   el.style.color = isError ? "#c0392b" : "";
 }
 
@@ -56,7 +61,7 @@ async function persist(statusId) {
     return true;
   } catch (e) {
     console.error(e);
-    if (statusId) setStatus(statusId, "לא הצלחנו לשמור בשרת. ננסה שוב בפעם הבאה.", true);
+    if (statusId) setStatus(statusId, "common.saveError", true);
     return false;
   }
 }
@@ -73,10 +78,11 @@ async function init() {
     console.error(e);
     state.online = false;
     state.player = readLocal();
-    setStatus("welcome-status", "אין חיבור לשרת. אפשר לשחק, אבל התוצאות לא יישמרו בלוח המובילים.", true);
+    setStatus("welcome-status", "welcome.offline", true);
   }
   btn.disabled = false;
-  btn.textContent = "בואו נתחיל!";
+  btn.dataset.i18n = "welcome.start";
+  btn.textContent = t("welcome.start");
 }
 
 // ---------- welcome / nickname ----------
@@ -96,7 +102,7 @@ $("nick-form").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const nick = $("nick-input").value.trim().replace(/\s+/g, " ");
   if (!NICK_RE.test(nick)) {
-    setStatus("nick-error", "הכינוי צריך להיות באורך 2–16 תווים: אותיות, מספרים, רווח, _ או -");
+    setStatus("nick-error", "nick.invalid", true);
     return;
   }
   state.player = state.player ? { ...state.player, nickname: nick } : emptyPlayer(nick);
@@ -111,17 +117,17 @@ function activeLoadoutText() {
   if (p.items.shield > 0) parts.push(`🛡️×${p.items.shield}`);
   if (p.items.magnet > 0) parts.push(`🧲×${p.items.magnet}`);
   if (p.items.doubleCoins > 0) parts.push(`✖️2×${p.items.doubleCoins}`);
-  if (p.doubleJump) parts.push("🦘 קפיצה כפולה");
-  return parts.length ? `כוחות שלך: ${parts.join("  ")}` : "אין לך עדיין כוחות על. אפשר לקנות בחנות.";
+  if (p.doubleJump) parts.push(`🦘 ${t("item.doubleJump.name")}`);
+  return parts.length ? t("menu.powers", { list: parts.join("  ") }) : t("menu.noPowers");
 }
 
 function openMenu() {
   const p = state.player;
-  $("menu-nick").textContent = p.nickname;
+  $("menu-hello").textContent = t("menu.hello", { name: p.nickname });
   $("menu-coins").textContent = p.coins;
   $("menu-best").textContent = p.bestScore;
   $("menu-active").textContent = activeLoadoutText();
-  setStatus("menu-status", state.online ? "" : "מצב לא מקוון: התוצאות נשמרות רק במכשיר הזה.", !state.online);
+  setStatus("menu-status", state.online ? "" : "menu.offline", !state.online);
   show("menu");
 }
 
@@ -146,7 +152,7 @@ function renderShop() {
   const list = $("shop-list");
   list.replaceChildren();
   for (const item of SHOP) {
-    const owned = item.permanent ? (p.doubleJump ? "נרכש" : "") : p.items[item.key] > 0 ? `יש לך ${p.items[item.key]}` : "";
+    const owned = item.permanent ? (p.doubleJump ? t("shop.bought") : "") : p.items[item.key] > 0 ? t("shop.owned", { n: p.items[item.key] }) : "";
     const row = document.createElement("div");
     row.className = "shop-item";
     const icon = document.createElement("span");
@@ -155,9 +161,9 @@ function renderShop() {
     const info = document.createElement("div");
     info.className = "shop-info";
     const title = document.createElement("b");
-    title.textContent = item.name + (owned ? ` · ${owned}` : "");
+    title.textContent = t(`item.${item.key}.name`) + (owned ? ` · ${owned}` : "");
     const desc = document.createElement("small");
-    desc.textContent = item.desc;
+    desc.textContent = t(`item.${item.key}.desc`);
     info.append(title, desc);
     const buy = document.createElement("button");
     buy.className = "btn primary";
@@ -178,7 +184,7 @@ async function buyItem(item) {
   else p.items[item.key] += 1;
   renderShop();
   const ok = await persist("shop-status");
-  if (ok || !state.online) setStatus("shop-status", `קנית ${item.name}!`);
+  if (ok || !state.online) setStatus("shop-status", "shop.purchased", false, { name: t(`item.${item.key}.name`) });
 }
 
 // ---------- leaderboard ----------
@@ -189,13 +195,13 @@ async function openBoard(from) {
   list.replaceChildren();
   show("board");
   if (!state.online) {
-    setStatus("board-status", "לוח המובילים זמין רק כשיש חיבור לשרת.", true);
+    setStatus("board-status", "board.offline", true);
     return;
   }
-  setStatus("board-status", "טוען…");
+  setStatus("board-status", "board.loading");
   try {
     const rows = await loadLeaderboard(10);
-    setStatus("board-status", rows.length ? "" : "עדיין אין תוצאות. היו הראשונים!");
+    setStatus("board-status", rows.length ? "" : "board.empty");
     const medals = ["🥇", "🥈", "🥉"];
     rows.forEach((r, i) => {
       const li = document.createElement("li");
@@ -213,7 +219,7 @@ async function openBoard(from) {
     });
   } catch (e) {
     console.error(e);
-    setStatus("board-status", "לא הצלחנו לטעון את לוח המובילים.", true);
+    setStatus("board-status", "board.error", true);
   }
 }
 
@@ -225,11 +231,11 @@ const game = new RunnerGame($("game-canvas"), {
   onHud({ score, coins, zone, powers }) {
     $("hud-score").textContent = score;
     $("hud-coins").textContent = coins;
-    $("hud-zone").textContent = zone;
+    $("hud-zone").textContent = t(`zone.${zone}`);
     $("hud-powers").textContent = powers;
   },
   onZone(name) {
-    banner.textContent = `🌍 ${name}`;
+    banner.textContent = `🌍 ${t(`zone.${name}`)}`;
     banner.classList.add("show");
     clearTimeout(bannerTimer);
     bannerTimer = setTimeout(() => banner.classList.remove("show"), 1600);
@@ -262,20 +268,20 @@ async function finishRun(result) {
   p.gamesPlayed += 1;
 
   $("over-score").textContent = result.score;
-  $("over-distance").textContent = `${result.distance}מ׳`;
+  $("over-distance").textContent = t("over.meters", { n: result.distance });
   $("over-coins").textContent = `+${result.coins}`;
-  $("over-best").textContent = newBest ? "🎉 שיא אישי חדש!" : "";
-  setStatus("over-status", state.online ? "שומר תוצאה…" : "מצב לא מקוון: התוצאה נשמרה רק במכשיר הזה.", !state.online);
+  $("over-best").textContent = newBest ? t("over.newBest") : "";
+  setStatus("over-status", state.online ? "over.saving" : "over.offline", !state.online);
   setTimeout(() => show("over"), 500);
 
   const ok = await persist("over-status");
   if (ok) {
     try {
       await saveScore(state.uid, p.nickname, result);
-      setStatus("over-status", "התוצאה נשמרה ✓");
+      setStatus("over-status", "over.saved");
     } catch (e) {
       console.error(e);
-      setStatus("over-status", "לא הצלחנו לשמור את התוצאה בשרת.", true);
+      setStatus("over-status", "over.saveError", true);
     }
   }
 }
@@ -359,4 +365,14 @@ $("touch-slide").addEventListener("pointerdown", (e) => {
 });
 ["pointerup", "pointercancel", "pointerleave"].forEach((t) => $("touch-slide").addEventListener(t, () => game.slideEnd()));
 
+// ---------- language ----------
+document.querySelectorAll(".lang-btn").forEach((b) =>
+  b.addEventListener("click", () => {
+    toggleLang();
+    for (const [id, st] of Object.entries(statuses)) setStatus(id, st.key, st.isError, st.vars);
+    if (current === "menu") openMenu();
+  })
+);
+
+applyTranslations();
 init();

@@ -33,10 +33,28 @@ html, body {
   padding: 24px 22px;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
   text-align: center;
+  position: relative;
 }
+
+/* Language switch, in the card's top corner (flips with the page direction) */
+.lang-btn {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
+  border: 2px solid #e9e4d6;
+  background: #fff;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lang-btn:hover { background: #f3efe4; }
 
 h1, h2 { margin: 0 0 12px; }
 .logo {
+  margin-top: 18px;
   font-size: 2.4rem;
   background: linear-gradient(90deg, #ff7a18, #e83e8c);
   -webkit-background-clip: text;
@@ -48,7 +66,7 @@ h1, h2 { margin: 0 0 12px; }
 .status { min-height: 1.2em; font-size: 0.9rem; color: #666; margin: 10px 0 0; }
 .error { min-height: 1.2em; color: #c0392b; font-size: 0.9rem; margin: 6px 0; }
 
-.howto { text-align: right; background: #f3efe4; border-radius: 14px; padding: 12px 16px; margin-bottom: 18px; }
+.howto { text-align: start; background: #f3efe4; border-radius: 14px; padding: 12px 16px; margin-bottom: 18px; }
 .howto h2 { font-size: 1.1rem; margin-bottom: 6px; }
 .howto ul { margin: 0; padding-inline-start: 18px; line-height: 1.7; font-size: 0.95rem; }
 
@@ -94,7 +112,7 @@ input:focus { outline: none; border-color: #ff7a18; }
 .stat-value { font-size: 1.6rem; font-weight: 700; }
 .new-best { color: #e8505b; font-weight: 700; min-height: 1.2em; margin: 0; }
 
-.shop-list { display: flex; flex-direction: column; gap: 10px; text-align: right; }
+.shop-list { display: flex; flex-direction: column; gap: 10px; text-align: start; }
 .shop-item { display: flex; align-items: center; gap: 12px; background: #f3efe4; border-radius: 14px; padding: 10px 12px; }
 .shop-icon { font-size: 1.8rem; }
 .shop-info { flex: 1; }
@@ -102,7 +120,7 @@ input:focus { outline: none; border-color: #ff7a18; }
 .shop-info small { color: #555; }
 .shop-item .btn { width: auto; margin: 0; padding: 9px 14px; font-size: 0.95rem; white-space: nowrap; }
 
-.board { list-style: none; padding: 0; margin: 0; text-align: right; }
+.board { list-style: none; padding: 0; margin: 0; text-align: start; }
 .board li { display: flex; gap: 10px; align-items: center; padding: 9px 12px; border-radius: 12px; }
 .board li:nth-child(odd) { background: #f3efe4; }
 .board li.me { background: #ffe1c4; font-weight: 700; }

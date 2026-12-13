@@ -16,12 +16,13 @@ const PX_PER_METER = 40;
 const ZONE_LENGTH = 800; // meters per zone
 const COIN_R = 9;
 
+// Zone names are translated in i18n.js (zone.<key>).
 export const ZONES = [
-  { name: "יער", sky: ["#7cc8f5", "#d9f4ff"], far: "#5fa86d", ground: "#4b8f3c", dirt: "#6b4a2b", block: "#7a4b24", bar: "#3f6e30", decor: "tree" },
-  { name: "מדבר", sky: ["#ffb85c", "#fff0c9"], far: "#d99a4e", ground: "#e2b45e", dirt: "#b9853a", block: "#2f8f4e", bar: "#8a5a2b", decor: "cactus" },
-  { name: "קרח", sky: ["#a9dcff", "#f2fbff"], far: "#c4e2f5", ground: "#eef8ff", dirt: "#9cc9e6", block: "#5ba9d6", bar: "#3e7fa8", decor: "pine" },
-  { name: "עיר", sky: ["#5a6fd1", "#f2b5cf"], far: "#38406e", ground: "#5a606b", dirt: "#33363d", block: "#e8b730", bar: "#d9534f", decor: "building" },
-  { name: "הר געש", sky: ["#2a0f0f", "#ff6a2b"], far: "#5a2020", ground: "#3b2b2b", dirt: "#1e1414", block: "#ff5a1f", bar: "#8f1d1d", decor: "rock" },
+  { key: "forest", sky: ["#7cc8f5", "#d9f4ff"], far: "#5fa86d", ground: "#4b8f3c", dirt: "#6b4a2b", block: "#7a4b24", bar: "#3f6e30", decor: "tree" },
+  { key: "desert", sky: ["#ffb85c", "#fff0c9"], far: "#d99a4e", ground: "#e2b45e", dirt: "#b9853a", block: "#2f8f4e", bar: "#8a5a2b", decor: "cactus" },
+  { key: "ice", sky: ["#a9dcff", "#f2fbff"], far: "#c4e2f5", ground: "#eef8ff", dirt: "#9cc9e6", block: "#5ba9d6", bar: "#3e7fa8", decor: "pine" },
+  { key: "city", sky: ["#5a6fd1", "#f2b5cf"], far: "#38406e", ground: "#5a606b", dirt: "#33363d", block: "#e8b730", bar: "#d9534f", decor: "building" },
+  { key: "volcano", sky: ["#2a0f0f", "#ff6a2b"], far: "#5a2020", ground: "#3b2b2b", dirt: "#1e1414", block: "#ff5a1f", bar: "#8f1d1d", decor: "rock" },
 ];
 
 const POWER_ICONS = { shield: "🛡️", magnet: "🧲", double: "✖️2" };
@@ -85,7 +86,7 @@ export class RunnerGame {
     this.running = true;
     this.paused = false;
     this.lastT = performance.now();
-    this.hooks.onZone(ZONES[0].name);
+    this.hooks.onZone(ZONES[0].key);
     this.emitHud();
     cancelAnimationFrame(this.raf);
     this.raf = requestAnimationFrame(this.frame);
@@ -165,7 +166,7 @@ export class RunnerGame {
     const zi = Math.floor(meters / ZONE_LENGTH) % ZONES.length;
     if (zi !== this.zoneIndex) {
       this.zoneIndex = zi;
-      this.hooks.onZone(ZONES[zi].name);
+      this.hooks.onZone(ZONES[zi].key);
     }
 
     // Player physics
@@ -333,7 +334,7 @@ export class RunnerGame {
       distance,
       coins: this.coinsEarned,
       score: distance + this.coinsPicked * 10,
-      zone: ZONES[this.zoneIndex].name,
+      zone: ZONES[this.zoneIndex].key, // language-neutral id, e.g. "forest"
     };
   }
 
