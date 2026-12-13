@@ -113,9 +113,33 @@ export async function saveScore(uid, nickname, result) {
   });
 }
 
-/** Shared leaderboard: one row per player, by best score. */
+/** All-time leaderboard: one row per player, by best score. */
 export async function loadLeaderboard(max = 10) {
   const q = query(collection(db, "players"), orderBy("bestScore", "desc"), limit(max));
   const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ uid: d.id, nickname: d.data().nickname, bestScore: d.data().bestScore }));
+  return snap.docs.map((d) => ({ uid: d.id, nickname: d.data().nickname, score: d.data().bestScore }));
+}
+
+// ---------- weekly leaderboard ----------
+// Each week has its own collection: weeks/{weekId}/entries/{uid}.
+// weekId is the date of that week's Sunday (UTC), e.g. "2026-12-13". A new week starts a fresh board.
+
+export function currentWeekId(now = new Date()) {
+  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  d.setUTCDate(d.getUTCDate() - d.getUTCDay()); // back to Sunday
+  return d.toISOString().slice(0, 10);
+}
+
+/** Save this run to the weekly board if it beats the player's best of the week. */
+export async function saveWeekly(uid, nickname, score) {
+  const ref = doc(db, "weeks", currentWeekId(), "entries", uid);
+  const snap = await getDoc(ref);
+  if (snap.exists() && snap.data().best >= score) return;
+  await setDoc(ref, { nickname, best: score, updatedAt: serverTimestamp() });
+}
+
+export async function loadWeeklyLeaderboard(max = 10) {
+  const q = query(collection(db, "weeks", currentWeekId(), "entries"), orderBy("best", "desc"), limit(max));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ uid: d.id, nickname: d.data().nickname, score: d.data().best }));
 }

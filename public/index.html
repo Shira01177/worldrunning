@@ -89,6 +89,11 @@
       <section id="screen-board" class="screen">
         <div class="card">
           <h2 data-i18n="board.title"></h2>
+          <div class="tabs" role="tablist">
+            <button class="tab active" data-tab="week" data-i18n="board.week"></button>
+            <button class="tab" data-tab="all" data-i18n="board.all"></button>
+          </div>
+          <p id="board-note" class="muted"></p>
           <ol id="board-list" class="board"></ol>
           <p id="board-status" class="status"></p>
           <button class="btn back" data-i18n="common.back"></button>

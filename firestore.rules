@@ -71,6 +71,41 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Weekly leaderboard: weeks/{weekId}/entries/{uid}
+    // weekId is the date of the week's Sunday ("YYYY-MM-DD", UTC); writes are only allowed during that week.
+    function weekStart(w) {
+      return timestamp.date(int(w[0:4]), int(w[5:7]), int(w[8:10]));
+    }
+
+    function isCurrentWeek(w) {
+      return w.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && weekStart(w).dayOfWeek() == 7
+        && request.time >= weekStart(w)
+        && request.time < weekStart(w) + duration.value(7, 'd');
+    }
+
+    function validWeeklyEntry(d) {
+      return d.keys().hasOnly(['nickname', 'best', 'updatedAt'])
+        && d.keys().hasAll(['nickname', 'best', 'updatedAt'])
+        && validNickname(d.nickname)
+        && validCount(d.best)
+        && d.updatedAt == request.time;
+    }
+
+    match /weeks/{weekId}/entries/{uid} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && isCurrentWeek(weekId)
+        && validWeeklyEntry(request.resource.data);
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && isCurrentWeek(weekId)
+        && validWeeklyEntry(request.resource.data)
+        && request.resource.data.best >= resource.data.best;
+      allow delete: if false;
+    }
+
     match /scores/{scoreId} {
       allow read: if signedIn();
       allow create: if signedIn()

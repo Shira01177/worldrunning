@@ -89,6 +89,37 @@ test("scores: create own only, never edit or delete", async () => {
   await assertFails(deleteDoc(ref));
 });
 
+// Same calculation as currentWeekId() in public/js/firebase.js
+function weekId(date = new Date()) {
+  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  d.setUTCDate(d.getUTCDate() - d.getUTCDay());
+  return d.toISOString().slice(0, 10);
+}
+const entry = (over = {}) => ({ nickname: "שירה", best: 300, updatedAt: serverTimestamp(), ...over });
+
+test("weekly: write own entry for the current week only", async () => {
+  const a = db("alice");
+  const w = weekId();
+  await assertSucceeds(setDoc(doc(a, `weeks/${w}/entries/alice`), entry()));
+  await assertSucceeds(getDoc(doc(db("bob"), `weeks/${w}/entries/alice`)));
+  await assertFails(setDoc(doc(db("bob"), `weeks/${w}/entries/alice`), entry()));
+  const lastWeek = weekId(new Date(Date.now() - 7 * 24 * 3600 * 1000));
+  await assertFails(setDoc(doc(a, `weeks/${lastWeek}/entries/alice`), entry()));
+  const notSunday = new Date(w + "T00:00:00Z"); notSunday.setUTCDate(notSunday.getUTCDate() + 1);
+  await assertFails(setDoc(doc(a, `weeks/${notSunday.toISOString().slice(0, 10)}/entries/alice`), entry()));
+  await assertFails(setDoc(doc(a, `weeks/hello/entries/alice`), entry()));
+});
+
+test("weekly: best can't go down, no extra fields, no delete", async () => {
+  const a = db("alice");
+  const ref = doc(a, `weeks/${weekId()}/entries/alice`);
+  await assertSucceeds(setDoc(ref, entry({ best: 500 })));
+  await assertFails(setDoc(ref, entry({ best: 100 })));
+  await assertSucceeds(setDoc(ref, entry({ best: 900 })));
+  await assertFails(setDoc(ref, entry({ best: 1000, email: "x@y.z" })));
+  await assertFails(deleteDoc(ref));
+});
+
 test("other collections are closed", async () => {
   await assertFails(setDoc(doc(db("alice"), "secrets/x"), { a: 1 }));
   await assertFails(getDoc(doc(db("alice"), "secrets/x")));

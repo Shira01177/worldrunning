@@ -1,7 +1,7 @@
 import { RunnerGame } from "./game.js";
 import { t, applyTranslations, toggleLang } from "./i18n.js";
 import * as audio from "./audio.js";
-import { ensureUser, loadPlayer, savePlayer, saveScore, loadLeaderboard, emptyPlayer, normalizePlayer, USE_EMULATOR } from "./firebase.js";
+import { ensureUser, loadPlayer, savePlayer, saveScore, saveWeekly, loadLeaderboard, loadWeeklyLeaderboard, emptyPlayer, normalizePlayer, USE_EMULATOR } from "./firebase.js";
 import { CHARACTERS, getCharacter, drawPreview } from "./characters.js";
 
 // Item names and descriptions come from i18n.js: item.<key>.name / item.<key>.desc
@@ -244,18 +244,35 @@ async function buyItem(item) {
 
 // ---------- leaderboard ----------
 let backTarget = "menu";
+let boardTab = "week"; // "week" or "all"
+
 async function openBoard(from) {
   backTarget = from;
+  show("board");
+  await renderBoard();
+}
+
+document.querySelectorAll(".tab").forEach((tab) =>
+  tab.addEventListener("click", () => {
+    boardTab = tab.dataset.tab;
+    renderBoard();
+  })
+);
+
+async function renderBoard() {
+  document.querySelectorAll(".tab").forEach((tab) => tab.classList.toggle("active", tab.dataset.tab === boardTab));
+  $("board-note").textContent = boardTab === "week" ? t("board.weekNote") : "";
   const list = $("board-list");
   list.replaceChildren();
-  show("board");
   if (!state.online) {
     setStatus("board-status", "board.offline", true);
     return;
   }
   setStatus("board-status", "board.loading");
   try {
-    const rows = await loadLeaderboard(10);
+    const tab = boardTab;
+    const rows = tab === "week" ? await loadWeeklyLeaderboard(10) : await loadLeaderboard(10);
+    if (tab !== boardTab) return; // the player switched tabs while loading
     setStatus("board-status", rows.length ? "" : "board.empty");
     const medals = ["🥇", "🥈", "🥉"];
     rows.forEach((r, i) => {
@@ -268,7 +285,7 @@ async function openBoard(from) {
       name.className = "name";
       name.textContent = r.nickname;
       const score = document.createElement("b");
-      score.textContent = r.bestScore;
+      score.textContent = r.score;
       li.append(rank, name, score);
       list.append(li);
     });
@@ -345,6 +362,7 @@ async function finishRun(result) {
   if (ok) {
     try {
       await saveScore(state.uid, p.nickname, result);
+      await saveWeekly(state.uid, p.nickname, result.score);
       setStatus("over-status", "over.saved");
     } catch (e) {
       console.error(e);
@@ -468,6 +486,7 @@ document.querySelectorAll(".lang-btn").forEach((b) =>
     toggleLang();
     for (const [id, st] of Object.entries(statuses)) setStatus(id, st.key, st.isError, st.vars);
     if (current === "menu") openMenu();
+    if (current === "board") renderBoard();
     renderMuteButtons();
   })
 );
