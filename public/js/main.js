@@ -1,5 +1,6 @@
 import { RunnerGame } from "./game.js";
 import { t, applyTranslations, toggleLang } from "./i18n.js";
+import * as audio from "./audio.js";
 import { ensureUser, loadPlayer, savePlayer, saveScore, loadLeaderboard, emptyPlayer, USE_EMULATOR } from "./firebase.js";
 
 // Item names and descriptions come from i18n.js: item.<key>.name / item.<key>.desc
@@ -182,6 +183,7 @@ async function buyItem(item) {
   p.coins -= item.price;
   if (item.permanent) p.doubleJump = true;
   else p.items[item.key] += 1;
+  audio.play("buy");
   renderShop();
   const ok = await persist("shop-status");
   if (ok || !state.online) setStatus("shop-status", "shop.purchased", false, { name: t(`item.${item.key}.name`) });
@@ -225,6 +227,7 @@ async function openBoard(from) {
 
 // ---------- game ----------
 const banner = $("zone-banner");
+let currentZone = null;
 let bannerTimer = 0;
 
 const game = new RunnerGame($("game-canvas"), {
@@ -235,12 +238,18 @@ const game = new RunnerGame($("game-canvas"), {
     $("hud-powers").textContent = powers;
   },
   onZone(name) {
+    if (name !== currentZone) {
+      if (currentZone) audio.play("zone");
+      currentZone = name;
+      audio.setMusicZone(name);
+    }
     banner.textContent = `🌍 ${t(`zone.${name}`)}`;
     banner.classList.add("show");
     clearTimeout(bannerTimer);
     bannerTimer = setTimeout(() => banner.classList.remove("show"), 1600);
   },
   onGameOver: finishRun,
+  onSound: (name) => audio.play(name),
 });
 if (USE_EMULATOR) window.__game = game; // for local testing only
 
@@ -257,10 +266,13 @@ function startRun() {
   cacheLocal();
   $("pause-overlay").classList.remove("show");
   show("game");
+  currentZone = null;
   game.start(loadout);
+  audio.startMusic(currentZone);
 }
 
 async function finishRun(result) {
+  audio.stopMusic();
   const p = state.player;
   const newBest = result.score > p.bestScore;
   p.coins += result.coins;
@@ -271,6 +283,7 @@ async function finishRun(result) {
   $("over-distance").textContent = t("over.meters", { n: result.distance });
   $("over-coins").textContent = `+${result.coins}`;
   $("over-best").textContent = newBest ? t("over.newBest") : "";
+  if (newBest) setTimeout(() => audio.play("newBest"), 600);
   setStatus("over-status", state.online ? "over.saving" : "over.offline", !state.online);
   setTimeout(() => show("over"), 500);
 
@@ -292,11 +305,14 @@ $("btn-over-board").addEventListener("click", () => openBoard("over"));
 
 function togglePause() {
   if (current !== "game" || !game.running) return;
+  document.activeElement?.blur(); // so Space (jump) doesn't press the pause button again
   if (game.paused) {
     $("pause-overlay").classList.remove("show");
     game.resume();
+    audio.startMusic(currentZone);
   } else {
     game.pause();
+    audio.stopMusic();
     $("pause-overlay").classList.add("show");
   }
 }
@@ -304,6 +320,7 @@ $("btn-pause").addEventListener("click", togglePause);
 $("btn-resume").addEventListener("click", togglePause);
 $("btn-quit").addEventListener("click", async () => {
   game.stop();
+  audio.stopMusic();
   $("pause-overlay").classList.remove("show");
   openMenu();
   await persist(); // consumed items stay consumed
@@ -365,14 +382,42 @@ $("touch-slide").addEventListener("pointerdown", (e) => {
 });
 ["pointerup", "pointercancel", "pointerleave"].forEach((t) => $("touch-slide").addEventListener(t, () => game.slideEnd()));
 
+// ---------- sound ----------
+// Browsers start audio only after a user gesture.
+["pointerdown", "keydown"].forEach((ev) => document.addEventListener(ev, () => audio.unlock(), { capture: true }));
+
+function renderMuteButtons() {
+  const muted = audio.isMuted();
+  document.querySelectorAll(".mute-btn").forEach((b) => {
+    b.textContent = muted ? "🔇" : "🔊";
+    b.setAttribute("aria-label", t(muted ? "sound.unmute" : "sound.mute"));
+    b.title = b.getAttribute("aria-label");
+  });
+}
+document.querySelectorAll(".mute-btn").forEach((b) =>
+  b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    b.blur(); // so Space (jump) doesn't press this button again
+    audio.toggleMuted();
+    renderMuteButtons();
+  })
+);
+// A soft click for menu buttons (not the big ones that start a run).
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".btn, .lang-btn");
+  if (b && !b.disabled && !b.classList.contains("primary")) audio.play("click");
+});
+
 // ---------- language ----------
 document.querySelectorAll(".lang-btn").forEach((b) =>
   b.addEventListener("click", () => {
     toggleLang();
     for (const [id, st] of Object.entries(statuses)) setStatus(id, st.key, st.isError, st.vars);
     if (current === "menu") openMenu();
+    renderMuteButtons();
   })
 );
 
 applyTranslations();
+renderMuteButtons();
 init();

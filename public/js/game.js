@@ -32,7 +32,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 export class RunnerGame {
   /**
    * @param {HTMLCanvasElement} canvas
-   * @param {{onHud: Function, onZone: Function, onGameOver: Function}} hooks
+   * @param {{onHud: Function, onZone: Function, onGameOver: Function, onSound?: Function}} hooks
    */
   constructor(canvas, hooks) {
     this.canvas = canvas;
@@ -120,9 +120,11 @@ export class RunnerGame {
       p.vy = -JUMP_V;
       p.onGround = false;
       p.jumpsLeft = this.loadout.doubleJump ? 1 : 0;
+      this.sound("jump");
     } else if (p.jumpsLeft > 0) {
       p.vy = -JUMP_V * 0.85;
       p.jumpsLeft--;
+      this.sound("doubleJump");
       this.burst(PLAYER_X + PLAYER_W / 2, p.y + PLAYER_H, "#ffffff", 6);
     }
   }
@@ -130,6 +132,7 @@ export class RunnerGame {
   slideStart() {
     if (!this.running || this.paused) return;
     const p = this.player;
+    if (!p.sliding) this.sound("slide");
     p.slideHeld = true;
     p.slideTimer = 0.75;
     if (!p.onGround) p.vy = Math.max(p.vy, 1200); // dive down fast
@@ -231,6 +234,7 @@ export class RunnerGame {
         c.taken = true;
         this.coinsPicked++;
         this.coinsEarned += this.doubleAllRun || this.doubleTime > 0 ? 2 : 1;
+        this.sound("coin");
         this.burst(c.x, c.y, "#ffd23f", 4);
       }
     }
@@ -241,6 +245,7 @@ export class RunnerGame {
         if (pw.kind === "shield") this.shield = true;
         if (pw.kind === "magnet") this.magnetTime = 10;
         if (pw.kind === "double") this.doubleTime = 12;
+        this.sound("power");
         this.burst(pw.x, pw.y, "#7ef0ff", 10);
       }
     }
@@ -254,9 +259,11 @@ export class RunnerGame {
           this.shield = false;
           o.hit = true;
           p.invuln = 1.0;
+          this.sound("shieldBreak");
           this.burst(o.x + o.w / 2, o.y + o.h / 2, "#7ef0ff", 16);
         } else {
           this.burst(cx, cy, "#ff4d4d", 20);
+          this.sound("hit");
           this.draw();
           this.gameOver();
           return;
@@ -320,6 +327,10 @@ export class RunnerGame {
     }
 
     this.nextSpawn = gap;
+  }
+
+  sound(name) {
+    this.hooks.onSound?.(name);
   }
 
   burst(x, y, color, n) {

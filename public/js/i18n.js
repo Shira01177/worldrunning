@@ -6,6 +6,8 @@ const STRINGS = {
   he: {
     "app.title": "ריצת העולמות",
     "lang.switch": "English",
+    "sound.mute": "השתקה",
+    "sound.unmute": "הפעלת צליל",
     "welcome.tagline": "רצים דרך יער, מדבר, קרח, עיר והר געש, אוספים מטבעות וקונים כוחות על.",
     "welcome.howto": "איך משחקים",
     "welcome.jumpLabel": "קפיצה:",
@@ -86,6 +88,8 @@ const STRINGS = {
   en: {
     "app.title": "World Runner",
     "lang.switch": "עברית",
+    "sound.mute": "Mute",
+    "sound.unmute": "Unmute",
     "welcome.tagline": "Run through forest, desert, ice, city and volcano, collect coins and buy superpowers.",
     "welcome.howto": "How to play",
     "welcome.jumpLabel": "Jump:",

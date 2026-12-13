@@ -52,6 +52,23 @@ html, body {
 }
 .lang-btn:hover { background: #f3efe4; }
 
+/* Mute button in the menu card's other top corner */
+.mute-btn.corner {
+  position: absolute;
+  top: 10px;
+  inset-inline-start: 12px;
+  border: 2px solid #e9e4d6;
+  background: #fff;
+  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.mute-btn.corner:hover { background: #f3efe4; }
+.hud .mute-btn { margin-inline-start: auto; }
+.hud .mute-btn + .hud-btn { margin-inline-start: 0; }
+
 h1, h2 { margin: 0 0 12px; }
 .logo {
   margin-top: 18px;
