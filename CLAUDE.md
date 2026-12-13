@@ -7,6 +7,18 @@
 "ריצת העולמות": משחק ריצה לדפדפן, עם Cloud Firestore ולוח מובילים משותף.
 התכנון המלא נמצא ב-`PRD.md`. לפני כל שינוי גדול, בדקו שהוא מתאים ל-PRD. אם השינוי משנה את התכנון, עדכנו גם את PRD.md.
 
+## מבנה
+
+- `public/`: קובצי המשחק, שמתפרסמים כמו שהם, בלי שלב בנייה.
+  - `index.html`: המסכים
+  - `js/main.js`: מסכים, חנות, לוח מובילים, שליטה
+  - `js/game.js`: מנוע המשחק
+  - `js/firebase.js`: Firebase
+  - `css/style.css`: עיצוב
+- ספריית Firebase נטענת מ-`https://www.gstatic.com/firebasejs/<version>/...`. הגרסה צריכה להיות זהה לגרסת `firebase` ב-`package.json`.
+- `firestore.rules`: כללי אבטחה. `tests/rules.test.mjs`: הבדיקות שלהם.
+- הרצה מקומית: `npm start`, ואז לפתוח `http://localhost:5000/?emulator`. בדיקת כללים: `npm run test:rules`.
+
 ## עבודה עם המשתמשת
 
 - לדבר בעברית, בשפה פשוטה, ולהסביר צעד אחד בכל פעם.

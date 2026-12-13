@@ -1,7 +1,8 @@
 // Firebase setup: anonymous sign-in + Cloud Firestore.
 // No personal data is collected: a player is an anonymous id plus a nickname.
-import { initializeApp } from "firebase/app";
-import { getAuth, signInAnonymously, connectAuthEmulator } from "firebase/auth";
+// Firebase SDK loaded straight from Google's CDN (no build step needed).
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
+import { getAuth, signInAnonymously, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import {
   getFirestore,
   connectFirestoreEmulator,
@@ -15,7 +16,7 @@ import {
   limit,
   getDocs,
   serverTimestamp,
-} from "firebase/firestore";
+} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
 // Web app config (public values, safe to keep in the code).
 const firebaseConfig = {
@@ -31,8 +32,10 @@ export const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-// For local testing against the Firebase emulators: run with VITE_USE_EMULATOR=1
-if (import.meta.env.VITE_USE_EMULATOR) {
+// Local testing against the Firebase emulators: open http://localhost:5000/?emulator
+export const USE_EMULATOR =
+  ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).has("emulator");
+if (USE_EMULATOR) {
   connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
   connectFirestoreEmulator(db, "127.0.0.1", 8080);
 }

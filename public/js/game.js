@@ -142,7 +142,8 @@ export class RunnerGame {
   // ---- loop ----
   frame(t) {
     if (!this.running || this.paused) return;
-    const dt = Math.min(0.05, (t - this.lastT) / 1000);
+    // Clamp: the first frame time can be slightly earlier than lastT (negative dt).
+    const dt = Math.max(0, Math.min(0.05, (t - this.lastT) / 1000));
     this.lastT = t;
     this.update(dt);
     if (this.running) {

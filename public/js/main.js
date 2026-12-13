@@ -1,6 +1,5 @@
-import "./style.css";
 import { RunnerGame } from "./game.js";
-import { ensureUser, loadPlayer, savePlayer, saveScore, loadLeaderboard, emptyPlayer } from "./firebase.js";
+import { ensureUser, loadPlayer, savePlayer, saveScore, loadLeaderboard, emptyPlayer, USE_EMULATOR } from "./firebase.js";
 
 const SHOP = [
   { key: "shield", icon: "🛡️", name: "מגן", desc: "הריצה הבאה מתחילה עם מגן שסופג פגיעה אחת", price: 60 },
@@ -237,7 +236,7 @@ const game = new RunnerGame($("game-canvas"), {
   },
   onGameOver: finishRun,
 });
-if (import.meta.env.DEV) window.__game = game; // for local testing only
+if (USE_EMULATOR) window.__game = game; // for local testing only
 
 function startRun() {
   const p = state.player;

@@ -8,21 +8,28 @@
 - לוח מובילים משותף (10 השיאים הגבוהים)
 - שמירה ב-Cloud Firestore, עם התחברות אנונימית: לא נאסף שום מידע אישי מעבר לכינוי
 
-## מבנה
-| קובץ | מה יש בו |
+## מבנה הפרויקט
+| קובץ / תיקייה | מה יש בו |
 |---|---|
-| `index.html` | המסכים |
-| `src/main.js` | מעבר בין מסכים, חנות, לוח מובילים, שליטה |
-| `src/game.js` | מנוע המשחק (canvas) |
-| `src/firebase.js` | חיבור ל-Firebase ושמירת נתונים |
+| `README.md` | תיאור הפרויקט (הקובץ הזה) |
+| `PRD.md` | מסמך התכנון |
+| `CLAUDE.md` | הנחיות קבועות לסוכן |
+| `public/` | קובצי המשחק: מה שמתפרסם באתר |
+| `public/index.html` | המסכים |
+| `public/js/main.js` | מעבר בין מסכים, חנות, לוח מובילים, שליטה |
+| `public/js/game.js` | מנוע המשחק (canvas) |
+| `public/js/firebase.js` | חיבור ל-Firebase ושמירת נתונים |
+| `public/css/style.css` | עיצוב |
+| `firebase.json` | הגדרות Firebase (Hosting, Firestore, אמולטורים) |
 | `firestore.rules` | כללי האבטחה של Firestore |
 | `tests/rules.test.mjs` | בדיקות לכללי האבטחה |
+
+אין שלב בנייה: הקבצים ב-`public/` מתפרסמים כמו שהם, וספריית Firebase נטענת מה-CDN של Google.
 
 ## הרצה מקומית
 ```bash
 npm install
-npm run dev          # מול Firebase האמיתי
-npm run build        # בנייה לפרסום (תיקיית dist)
+npm start            # שרת מקומי + אמולטורים. פותחים http://localhost:5000/?emulator
 npm run test:rules   # בדיקת כללי האבטחה באמולטור (דורש Java)
 ```
 
