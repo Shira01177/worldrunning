@@ -1,0 +1,125 @@
+rules_version = '2';
+
+// Security rules for the runner game.
+// - Only signed-in (anonymous) players can read or write.
+// - A player can write only their own player document.
+// - Every field is checked: no extra fields, sensible types and ranges.
+// - Best score and games played can only go up.
+// - Score entries are write-once: no edits, no deletes.
+// - Anything not matched below is denied by default.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function validNickname(n) {
+      return n is string && n.size() >= 2 && n.size() <= 16;
+    }
+
+    function validCount(v) {
+      return v is int && v >= 0 && v <= 10000000;
+    }
+
+    function validItems(m) {
+      return m is map
+        && m.keys().hasOnly(['shield', 'magnet', 'doubleCoins'])
+        && m.keys().hasAll(['shield', 'magnet', 'doubleCoins'])
+        && validCount(m.shield)
+        && validCount(m.magnet)
+        && validCount(m.doubleCoins);
+    }
+
+    // Must match the ids in public/js/characters.js
+    function characterIds() {
+      return ['dan', 'maya', 'yael', 'omer', 'lior', 'avi', 'tamar', 'ben'];
+    }
+
+    function validCharacters(d) {
+      return d.characters is list
+        && d.characters.size() >= 1
+        && d.characters.size() <= 8
+        && d.characters.hasOnly(characterIds())
+        && d.character is string
+        && d.character in d.characters;
+    }
+
+    function validPlayer(d) {
+      return d.keys().hasOnly(['nickname', 'coins', 'bestScore', 'gamesPlayed', 'items', 'doubleJump', 'characters', 'character', 'updatedAt'])
+        && d.keys().hasAll(['nickname', 'coins', 'bestScore', 'gamesPlayed', 'items', 'doubleJump', 'characters', 'character', 'updatedAt'])
+        && validNickname(d.nickname)
+        && validCount(d.coins)
+        && validCount(d.bestScore)
+        && validCount(d.gamesPlayed)
+        && validItems(d.items)
+        && d.doubleJump is bool
+        && validCharacters(d)
+        && d.updatedAt == request.time;
+    }
+
+    match /players/{uid} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && validPlayer(request.resource.data);
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && validPlayer(request.resource.data)
+        && request.resource.data.bestScore >= resource.data.bestScore
+        && request.resource.data.gamesPlayed >= resource.data.gamesPlayed;
+      allow delete: if false;
+    }
+
+    // Weekly leaderboard: weeks/{weekId}/entries/{uid}
+    // weekId is the date of the week's Sunday ("YYYY-MM-DD", UTC); writes are only allowed during that week.
+    function weekStart(w) {
+      return timestamp.date(int(w[0:4]), int(w[5:7]), int(w[8:10]));
+    }
+
+    function isCurrentWeek(w) {
+      return w.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && weekStart(w).dayOfWeek() == 7
+        && request.time >= weekStart(w)
+        && request.time < weekStart(w) + duration.value(7, 'd');
+    }
+
+    function validWeeklyEntry(d) {
+      return d.keys().hasOnly(['nickname', 'best', 'updatedAt'])
+        && d.keys().hasAll(['nickname', 'best', 'updatedAt'])
+        && validNickname(d.nickname)
+        && validCount(d.best)
+        && d.updatedAt == request.time;
+    }
+
+    match /weeks/{weekId}/entries/{uid} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && isCurrentWeek(weekId)
+        && validWeeklyEntry(request.resource.data);
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && isCurrentWeek(weekId)
+        && validWeeklyEntry(request.resource.data)
+        && request.resource.data.best >= resource.data.best;
+      allow delete: if false;
+    }
+
+    match /scores/{scoreId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'nickname', 'score', 'distance', 'coins', 'zone', 'createdAt'])
+        && request.resource.data.keys().hasAll(['uid', 'nickname', 'score', 'distance', 'coins', 'zone', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && validNickname(request.resource.data.nickname)
+        && validCount(request.resource.data.score)
+        && validCount(request.resource.data.distance)
+        && validCount(request.resource.data.coins)
+        && request.resource.data.zone is string
+        && request.resource.data.zone.size() <= 20
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

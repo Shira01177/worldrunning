@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#1b2a49" />
+    <title>ריצת העולמות</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <!-- Texts are filled from js/i18n.js (data-i18n = text, data-i18n-attr = attributes). -->
+    <div id="app">
+      <!-- Welcome + instructions -->
+      <section id="screen-welcome" class="screen active">
+        <div class="card">
+          <button class="lang-btn" data-i18n="lang.switch"></button>
+          <h1 class="logo" data-i18n="app.title"></h1>
+          <p class="tagline" data-i18n="welcome.tagline"></p>
+          <div class="howto">
+            <h2 data-i18n="welcome.howto"></h2>
+            <ul>
+              <li><b data-i18n="welcome.jumpLabel"></b> <span data-i18n="welcome.jump"></span></li>
+              <li><b data-i18n="welcome.slideLabel"></b> <span data-i18n="welcome.slide"></span></li>
+              <li><b data-i18n="welcome.pauseLabel"></b> <span data-i18n="welcome.pause"></span></li>
+              <li data-i18n="welcome.coins"></li>
+              <li data-i18n="welcome.obstacles"></li>
+              <li data-i18n="welcome.powers"></li>
+              <li data-i18n="welcome.zones"></li>
+            </ul>
+          </div>
+          <button id="btn-welcome" class="btn primary" disabled data-i18n="welcome.loading"></button>
+          <p id="welcome-status" class="status"></p>
+        </div>
+      </section>
+
+      <!-- Nickname -->
+      <section id="screen-nick" class="screen">
+        <div class="card">
+          <h2 data-i18n="nick.title"></h2>
+          <p class="muted" data-i18n="nick.privacy"></p>
+          <form id="nick-form" autocomplete="off">
+            <input id="nick-input" maxlength="16" dir="auto" data-i18n-attr="placeholder:nick.placeholder" />
+            <p id="nick-error" class="error"></p>
+            <button class="btn primary" type="submit" data-i18n="nick.save"></button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Lobby -->
+      <section id="screen-menu" class="screen">
+        <div class="card">
+          <button class="lang-btn" data-i18n="lang.switch"></button>
+          <button class="mute-btn corner"></button>
+          <h2 id="menu-hello"></h2>
+          <canvas id="menu-char" class="char-preview big"></canvas>
+          <div class="stats">
+            <div><span class="stat-label" data-i18n="menu.coins"></span><span id="menu-coins" class="stat-value">0</span></div>
+            <div><span class="stat-label" data-i18n="menu.best"></span><span id="menu-best" class="stat-value">0</span></div>
+          </div>
+          <p id="menu-active" class="muted"></p>
+          <button id="btn-play" class="btn primary big" data-i18n="menu.play"></button>
+          <div class="row">
+            <button id="btn-shop" class="btn" data-i18n="menu.shop"></button>
+            <button id="btn-board" class="btn" data-i18n="menu.board"></button>
+          </div>
+          <div class="row">
+            <button id="btn-help" class="btn ghost" data-i18n="menu.help"></button>
+            <button id="btn-rename" class="btn ghost" data-i18n="menu.rename"></button>
+          </div>
+          <p id="menu-status" class="status"></p>
+        </div>
+      </section>
+
+      <!-- Shop -->
+      <section id="screen-shop" class="screen">
+        <div class="card">
+          <h2 data-i18n="shop.title"></h2>
+          <p><span data-i18n="shop.youHave"></span> <b id="shop-coins">0</b> 🪙</p>
+          <h3 class="shop-section" data-i18n="shop.characters"></h3>
+          <div id="char-list" class="char-grid"></div>
+          <h3 class="shop-section" data-i18n="shop.powers"></h3>
+          <div id="shop-list" class="shop-list"></div>
+          <p id="shop-status" class="status"></p>
+          <button class="btn back" data-i18n="common.back"></button>
+        </div>
+      </section>
+
+      <!-- Leaderboard -->
+      <section id="screen-board" class="screen">
+        <div class="card">
+          <h2 data-i18n="board.title"></h2>
+          <div class="tabs" role="tablist">
+            <button class="tab active" data-tab="week" data-i18n="board.week"></button>
+            <button class="tab" data-tab="all" data-i18n="board.all"></button>
+          </div>
+          <p id="board-note" class="muted"></p>
+          <ol id="board-list" class="board"></ol>
+          <p id="board-status" class="status"></p>
+          <button class="btn back" data-i18n="common.back"></button>
+        </div>
+      </section>
+
+      <!-- Game -->
+      <section id="screen-game" class="screen game">
+        <canvas id="game-canvas"></canvas>
+        <div class="hud">
+          <div class="hud-box"><span id="hud-score">0</span><small data-i18n="hud.score"></small></div>
+          <div class="hud-box"><span id="hud-coins">0</span><small>🪙</small></div>
+          <div class="hud-box"><span id="hud-zone"></span><small id="hud-powers"></small></div>
+          <button class="mute-btn hud-btn"></button>
+          <button id="btn-pause" class="hud-btn" data-i18n-attr="aria-label:game.pause">⏸</button>
+        </div>
+        <div id="zone-banner" class="zone-banner"></div>
+        <div class="rotate-hint" data-i18n="game.rotate"></div>
+        <div class="touch-controls">
+          <button id="touch-slide" class="touch-btn" data-i18n-attr="aria-label:game.slide">⬇</button>
+          <button id="touch-jump" class="touch-btn" data-i18n-attr="aria-label:game.jump">⬆</button>
+        </div>
+        <div id="pause-overlay" class="overlay">
+          <div class="card">
+            <h2 data-i18n="pause.title"></h2>
+            <button id="btn-resume" class="btn primary" data-i18n="pause.resume"></button>
+            <button id="btn-quit" class="btn ghost" data-i18n="pause.quit"></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game over (shown when the player is disqualified) -->
+      <section id="screen-over" class="screen">
+        <div class="card">
+          <h2 data-i18n="over.title"></h2>
+          <p id="over-best" class="new-best"></p>
+          <div class="stats three">
+            <div><span class="stat-label" data-i18n="over.score"></span><span id="over-score" class="stat-value">0</span></div>
+            <div><span class="stat-label" data-i18n="over.distance"></span><span id="over-distance" class="stat-value">0</span></div>
+            <div><span class="stat-label" data-i18n="over.coins"></span><span id="over-coins" class="stat-value">0</span></div>
+          </div>
+          <p id="over-status" class="status"></p>
+          <button id="btn-again" class="btn primary big" data-i18n="over.again"></button>
+          <div class="row">
+            <button id="btn-over-menu" class="btn" data-i18n="over.menu"></button>
+            <button id="btn-over-board" class="btn" data-i18n="menu.board"></button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>
