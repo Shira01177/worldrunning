@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#1b2a49" />
+    <title>ריצת העולמות</title>
+  </head>
+  <body>
+    <div id="app">
+      <!-- Welcome + instructions -->
+      <section id="screen-welcome" class="screen active">
+        <div class="card">
+          <h1 class="logo">ריצת העולמות</h1>
+          <p class="tagline">רוצים דרך יער, מדבר, קרח, עיר והר געש, אוספים מטבעות וקונים כוחות על.</p>
+          <div class="howto">
+            <h2>איך משחקים</h2>
+            <ul>
+              <li><b>קפיצה:</b> רווח / חץ למעלה, או נגיעה במסך</li>
+              <li><b>החלקה:</b> חץ למטה, או החלקת אצבע למטה</li>
+              <li><b>השהיה:</b> P או כפתור ⏸</li>
+              <li>🪙 אספו מטבעות: הם הכסף לחנות</li>
+              <li>🧱 קפצו מעל מכשולים על הקרקע, ⛔ החליקו מתחת למחסומים באוויר</li>
+              <li>🛡️ מגן, 🧲 מגנט ו-✖️2 מופיעים לפעמים בדרך</li>
+              <li>כל 800 מטר עוברים לעולם חדש, והקצב עולה</li>
+            </ul>
+          </div>
+          <button id="btn-welcome" class="btn primary" disabled>טוען…</button>
+          <p id="welcome-status" class="status"></p>
+        </div>
+      </section>
+
+      <!-- Nickname -->
+      <section id="screen-nick" class="screen">
+        <div class="card">
+          <h2>בחרו כינוי</h2>
+          <p class="muted">הכינוי יופיע בלוח המובילים. אנחנו לא שומרים שום מידע אישי מעבר לכינוי.</p>
+          <form id="nick-form" autocomplete="off">
+            <input id="nick-input" maxlength="16" placeholder="2–16 תווים" />
+            <p id="nick-error" class="error"></p>
+            <button class="btn primary" type="submit">שמירה</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Lobby -->
+      <section id="screen-menu" class="screen">
+        <div class="card">
+          <h2>שלום, <span id="menu-nick"></span>!</h2>
+          <div class="stats">
+            <div><span class="stat-label">מטבעות</span><span id="menu-coins" class="stat-value">0</span></div>
+            <div><span class="stat-label">שיא אישי</span><span id="menu-best" class="stat-value">0</span></div>
+          </div>
+          <p id="menu-active" class="muted"></p>
+          <button id="btn-play" class="btn primary big">▶ לרוץ!</button>
+          <div class="row">
+            <button id="btn-shop" class="btn">🛒 חנות</button>
+            <button id="btn-board" class="btn">🏆 לוח מובילים</button>
+          </div>
+          <div class="row">
+            <button id="btn-help" class="btn ghost">הוראות</button>
+            <button id="btn-rename" class="btn ghost">שינוי כינוי</button>
+          </div>
+          <p id="menu-status" class="status"></p>
+        </div>
+      </section>
+
+      <!-- Shop -->
+      <section id="screen-shop" class="screen">
+        <div class="card">
+          <h2>🛒 חנות כוחות על</h2>
+          <p>יש לך <b id="shop-coins">0</b> 🪙</p>
+          <div id="shop-list" class="shop-list"></div>
+          <p id="shop-status" class="status"></p>
+          <button class="btn back">חזרה</button>
+        </div>
+      </section>
+
+      <!-- Leaderboard -->
+      <section id="screen-board" class="screen">
+        <div class="card">
+          <h2>🏆 לוח מובילים</h2>
+          <ol id="board-list" class="board"></ol>
+          <p id="board-status" class="status"></p>
+          <button class="btn back">חזרה</button>
+        </div>
+      </section>
+
+      <!-- Game -->
+      <section id="screen-game" class="screen game">
+        <canvas id="game-canvas"></canvas>
+        <div class="hud">
+          <div class="hud-box"><span id="hud-score">0</span><small>ניקוד</small></div>
+          <div class="hud-box"><span id="hud-coins">0</span><small>🪙</small></div>
+          <div class="hud-box"><span id="hud-zone"></span><small id="hud-powers"></small></div>
+          <button id="btn-pause" class="hud-btn" aria-label="השהיה">⏸</button>
+        </div>
+        <div id="zone-banner" class="zone-banner"></div>
+        <div class="rotate-hint">🔄 סובבו את הטלפון למסך רחב יותר</div>
+        <div class="touch-controls">
+          <button id="touch-slide" class="touch-btn" aria-label="החלקה">⬇</button>
+          <button id="touch-jump" class="touch-btn" aria-label="קפיצה">⬆</button>
+        </div>
+        <div id="pause-overlay" class="overlay">
+          <div class="card">
+            <h2>הפסקה</h2>
+            <button id="btn-resume" class="btn primary">המשך</button>
+            <button id="btn-quit" class="btn ghost">יציאה לתפריט</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game over -->
+      <section id="screen-over" class="screen">
+        <div class="card">
+          <h2>הריצה הסתיימה</h2>
+          <p id="over-best" class="new-best"></p>
+          <div class="stats three">
+            <div><span class="stat-label">ניקוד</span><span id="over-score" class="stat-value">0</span></div>
+            <div><span class="stat-label">מרחק</span><span id="over-distance" class="stat-value">0</span></div>
+            <div><span class="stat-label">מטבעות</span><span id="over-coins" class="stat-value">0</span></div>
+          </div>
+          <p id="over-status" class="status"></p>
+          <button id="btn-again" class="btn primary big">שוב!</button>
+          <div class="row">
+            <button id="btn-over-menu" class="btn">תפריט</button>
+            <button id="btn-over-board" class="btn">🏆 לוח מובילים</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,75 @@
+rules_version = '2';
+
+// Security rules for the runner game.
+// - Only signed-in (anonymous) players can read or write.
+// - A player can write only their own player document.
+// - Every field is checked: no extra fields, sensible types and ranges.
+// - Best score and games played can only go up.
+// - Score entries are write-once: no edits, no deletes.
+// - Anything not matched below is denied by default.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function validNickname(n) {
+      return n is string && n.size() >= 2 && n.size() <= 16;
+    }
+
+    function validCount(v) {
+      return v is int && v >= 0 && v <= 10000000;
+    }
+
+    function validItems(m) {
+      return m is map
+        && m.keys().hasOnly(['shield', 'magnet', 'doubleCoins'])
+        && m.keys().hasAll(['shield', 'magnet', 'doubleCoins'])
+        && validCount(m.shield)
+        && validCount(m.magnet)
+        && validCount(m.doubleCoins);
+    }
+
+    function validPlayer(d) {
+      return d.keys().hasOnly(['nickname', 'coins', 'bestScore', 'gamesPlayed', 'items', 'doubleJump', 'updatedAt'])
+        && d.keys().hasAll(['nickname', 'coins', 'bestScore', 'gamesPlayed', 'items', 'doubleJump', 'updatedAt'])
+        && validNickname(d.nickname)
+        && validCount(d.coins)
+        && validCount(d.bestScore)
+        && validCount(d.gamesPlayed)
+        && validItems(d.items)
+        && d.doubleJump is bool
+        && d.updatedAt == request.time;
+    }
+
+    match /players/{uid} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && validPlayer(request.resource.data);
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && validPlayer(request.resource.data)
+        && request.resource.data.bestScore >= resource.data.bestScore
+        && request.resource.data.gamesPlayed >= resource.data.gamesPlayed;
+      allow delete: if false;
+    }
+
+    match /scores/{scoreId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'nickname', 'score', 'distance', 'coins', 'zone', 'createdAt'])
+        && request.resource.data.keys().hasAll(['uid', 'nickname', 'score', 'distance', 'coins', 'zone', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && validNickname(request.resource.data.nickname)
+        && validCount(request.resource.data.score)
+        && validCount(request.resource.data.distance)
+        && validCount(request.resource.data.coins)
+        && request.resource.data.zone is string
+        && request.resource.data.zone.size() <= 20
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

@@ -1,0 +1,100 @@
+// Firebase setup: anonymous sign-in + Cloud Firestore.
+// No personal data is collected: a player is an anonymous id plus a nickname.
+import { initializeApp } from "firebase/app";
+import { getAuth, signInAnonymously, connectAuthEmulator } from "firebase/auth";
+import {
+  getFirestore,
+  connectFirestoreEmulator,
+  doc,
+  getDoc,
+  setDoc,
+  addDoc,
+  collection,
+  query,
+  orderBy,
+  limit,
+  getDocs,
+  serverTimestamp,
+} from "firebase/firestore";
+
+// Web app config (public values, safe to keep in the code).
+const firebaseConfig = {
+  apiKey: "AIzaSyANAmcejB-rFgDBduX87EAYHBFEfW8chtk",
+  authDomain: "my-app1-c2f41.firebaseapp.com",
+  projectId: "my-app1-c2f41",
+  storageBucket: "my-app1-c2f41.firebasestorage.app",
+  messagingSenderId: "230983208604",
+  appId: "1:230983208604:web:cac8ec69f4b9b366e0a759",
+};
+
+export const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+// For local testing against the Firebase emulators: run with VITE_USE_EMULATOR=1
+if (import.meta.env.VITE_USE_EMULATOR) {
+  connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+  connectFirestoreEmulator(db, "127.0.0.1", 8080);
+}
+
+export const ITEM_KEYS = ["shield", "magnet", "doubleCoins"];
+
+export function emptyPlayer(nickname) {
+  return {
+    nickname,
+    coins: 0,
+    bestScore: 0,
+    gamesPlayed: 0,
+    items: { shield: 0, magnet: 0, doubleCoins: 0 },
+    doubleJump: false,
+  };
+}
+
+/** Signs in anonymously (or reuses the saved session) and returns the user id. */
+export async function ensureUser() {
+  await auth.authStateReady();
+  if (auth.currentUser) return auth.currentUser.uid;
+  const cred = await signInAnonymously(auth);
+  return cred.user.uid;
+}
+
+export async function loadPlayer(uid) {
+  const snap = await getDoc(doc(db, "players", uid));
+  return snap.exists() ? snap.data() : null;
+}
+
+/** Writes the whole player document (the security rules validate every field). */
+export async function savePlayer(uid, p) {
+  await setDoc(doc(db, "players", uid), {
+    nickname: p.nickname,
+    coins: p.coins,
+    bestScore: p.bestScore,
+    gamesPlayed: p.gamesPlayed,
+    items: {
+      shield: p.items.shield,
+      magnet: p.items.magnet,
+      doubleCoins: p.items.doubleCoins,
+    },
+    doubleJump: p.doubleJump,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function saveScore(uid, nickname, result) {
+  await addDoc(collection(db, "scores"), {
+    uid,
+    nickname,
+    score: result.score,
+    distance: result.distance,
+    coins: result.coins,
+    zone: result.zone,
+    createdAt: serverTimestamp(),
+  });
+}
+
+/** Shared leaderboard: one row per player, by best score. */
+export async function loadLeaderboard(max = 10) {
+  const q = query(collection(db, "players"), orderBy("bestScore", "desc"), limit(max));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ uid: d.id, nickname: d.data().nickname, bestScore: d.data().bestScore }));
+}
