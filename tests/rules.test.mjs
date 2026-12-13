@@ -12,6 +12,8 @@ const player = (over = {}) => ({
   gamesPlayed: 1,
   items: { shield: 0, magnet: 0, doubleCoins: 0 },
   doubleJump: false,
+  characters: ["dan", "maya"],
+  character: "dan",
   updatedAt: serverTimestamp(),
   ...over,
 });
@@ -61,6 +63,15 @@ test("best score can't go down, but coins can (shopping)", async () => {
   await assertSucceeds(setDoc(doc(a, "players/alice"), player({ bestScore: 500 })));
   await assertFails(setDoc(doc(a, "players/alice"), player({ bestScore: 100 })));
   await assertSucceeds(setDoc(doc(a, "players/alice"), player({ bestScore: 500, coins: 0 })));
+});
+
+test("characters: only known ids, and the chosen one must be owned", async () => {
+  const a = db("alice");
+  await assertSucceeds(setDoc(doc(a, "players/alice"), player({ characters: ["dan", "maya", "tamar"], character: "tamar" })));
+  await assertFails(setDoc(doc(a, "players/alice"), player({ characters: ["dan", "maya", "hacker"], character: "dan" })));
+  await assertFails(setDoc(doc(a, "players/alice"), player({ character: "ben" }))); // not owned
+  await assertFails(setDoc(doc(a, "players/alice"), player({ characters: [], character: "dan" })));
+  await assertFails(setDoc(doc(a, "players/alice"), player({ characters: "dan" })));
 });
 
 test("can't delete player docs", async () => {

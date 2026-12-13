@@ -1,7 +1,8 @@
 import { RunnerGame } from "./game.js";
 import { t, applyTranslations, toggleLang } from "./i18n.js";
 import * as audio from "./audio.js";
-import { ensureUser, loadPlayer, savePlayer, saveScore, loadLeaderboard, emptyPlayer, USE_EMULATOR } from "./firebase.js";
+import { ensureUser, loadPlayer, savePlayer, saveScore, loadLeaderboard, emptyPlayer, normalizePlayer, USE_EMULATOR } from "./firebase.js";
+import { CHARACTERS, getCharacter, drawPreview } from "./characters.js";
 
 // Item names and descriptions come from i18n.js: item.<key>.name / item.<key>.desc
 const SHOP = [
@@ -47,7 +48,7 @@ function cacheLocal() {
 function readLocal() {
   try {
     const p = JSON.parse(localStorage.getItem(LOCAL_KEY) || "null");
-    if (p && typeof p.nickname === "string") return { ...emptyPlayer(p.nickname), ...p, items: { ...emptyPlayer("").items, ...p.items } };
+    if (p && typeof p.nickname === "string") return normalizePlayer(p);
   } catch {
     /* ignore broken cache */
   }
@@ -73,7 +74,7 @@ async function init() {
     state.uid = await ensureUser();
     const remote = await loadPlayer(state.uid);
     state.online = true;
-    state.player = remote || readLocal();
+    state.player = remote ? normalizePlayer(remote) : readLocal();
     if (remote) cacheLocal();
   } catch (e) {
     console.error(e);
@@ -128,8 +129,9 @@ function openMenu() {
   $("menu-coins").textContent = p.coins;
   $("menu-best").textContent = p.bestScore;
   $("menu-active").textContent = activeLoadoutText();
+  show("menu"); // show first, so the preview canvas has its size
+  drawPreview($("menu-char"), getCharacter(p.character));
   setStatus("menu-status", state.online ? "" : "menu.offline", !state.online);
-  show("menu");
 }
 
 $("btn-play").addEventListener("click", startRun);
@@ -142,9 +144,9 @@ document.querySelectorAll(".btn.back").forEach((b) => b.addEventListener("click"
 // ---------- shop ----------
 function openShop() {
   backTarget = "menu";
+  show("shop"); // show first, so the preview canvases have their size
   renderShop();
   setStatus("shop-status", "");
-  show("shop");
 }
 
 function renderShop() {
@@ -175,6 +177,57 @@ function renderShop() {
     row.append(icon, info, buy);
     list.append(row);
   }
+  renderCharacters();
+}
+
+function renderCharacters() {
+  const p = state.player;
+  const grid = $("char-list");
+  grid.replaceChildren();
+  for (const ch of CHARACTERS) {
+    const owned = p.characters.includes(ch.id);
+    const selected = p.character === ch.id;
+    const card = document.createElement("div");
+    card.className = "char-card" + (selected ? " selected" : "");
+    const canvas = document.createElement("canvas");
+    canvas.className = "char-preview";
+    const name = document.createElement("b");
+    name.textContent = t(`char.${ch.id}`);
+    const btn = document.createElement("button");
+    btn.className = "btn" + (owned && !selected ? "" : " primary");
+    if (selected) {
+      btn.textContent = t("shop.selected");
+      btn.disabled = true;
+    } else if (owned) {
+      btn.textContent = t("shop.select");
+      btn.addEventListener("click", () => selectCharacter(ch));
+    } else {
+      btn.textContent = `${ch.price} 🪙`;
+      btn.disabled = p.coins < ch.price;
+      btn.addEventListener("click", () => buyCharacter(ch));
+    }
+    card.append(canvas, name, btn);
+    grid.append(card);
+    drawPreview(canvas, ch);
+  }
+}
+
+async function buyCharacter(ch) {
+  const p = state.player;
+  if (p.coins < ch.price || p.characters.includes(ch.id)) return;
+  p.coins -= ch.price;
+  p.characters = [...p.characters, ch.id];
+  p.character = ch.id; // wear it right away
+  audio.play("buy");
+  renderShop();
+  const ok = await persist("shop-status");
+  if (ok || !state.online) setStatus("shop-status", "shop.purchased", false, { name: t(`char.${ch.id}`) });
+}
+
+async function selectCharacter(ch) {
+  state.player.character = ch.id;
+  renderShop();
+  await persist("shop-status");
 }
 
 async function buyItem(item) {
@@ -261,6 +314,7 @@ function startRun() {
     magnet: p.items.magnet > 0,
     doubleCoins: p.items.doubleCoins > 0,
     doubleJump: p.doubleJump,
+    character: getCharacter(p.character),
   };
   for (const k of ["shield", "magnet", "doubleCoins"]) if (loadout[k]) p.items[k] -= 1;
   cacheLocal();

@@ -41,6 +41,7 @@ if (USE_EMULATOR) {
 }
 
 export const ITEM_KEYS = ["shield", "magnet", "doubleCoins"];
+const FREE_CHARACTERS = ["dan", "maya"];
 
 export function emptyPlayer(nickname) {
   return {
@@ -50,6 +51,21 @@ export function emptyPlayer(nickname) {
     gamesPlayed: 0,
     items: { shield: 0, magnet: 0, doubleCoins: 0 },
     doubleJump: false,
+    characters: [...FREE_CHARACTERS],
+    character: "dan",
+  };
+}
+
+/** Fill in fields that older saved players don't have yet. */
+export function normalizePlayer(p) {
+  const base = emptyPlayer(p.nickname);
+  const characters = [...new Set([...FREE_CHARACTERS, ...(Array.isArray(p.characters) ? p.characters : [])])];
+  return {
+    ...base,
+    ...p,
+    items: { ...base.items, ...(p.items || {}) },
+    characters,
+    character: characters.includes(p.character) ? p.character : base.character,
   };
 }
 
@@ -79,6 +95,8 @@ export async function savePlayer(uid, p) {
       doubleCoins: p.items.doubleCoins,
     },
     doubleJump: p.doubleJump,
+    characters: p.characters,
+    character: p.character,
     updatedAt: serverTimestamp(),
   });
 }

@@ -31,15 +31,30 @@ service cloud.firestore {
         && validCount(m.doubleCoins);
     }
 
+    // Must match the ids in public/js/characters.js
+    function characterIds() {
+      return ['dan', 'maya', 'yael', 'omer', 'lior', 'avi', 'tamar', 'ben'];
+    }
+
+    function validCharacters(d) {
+      return d.characters is list
+        && d.characters.size() >= 1
+        && d.characters.size() <= 8
+        && d.characters.hasOnly(characterIds())
+        && d.character is string
+        && d.character in d.characters;
+    }
+
     function validPlayer(d) {
-      return d.keys().hasOnly(['nickname', 'coins', 'bestScore', 'gamesPlayed', 'items', 'doubleJump', 'updatedAt'])
-        && d.keys().hasAll(['nickname', 'coins', 'bestScore', 'gamesPlayed', 'items', 'doubleJump', 'updatedAt'])
+      return d.keys().hasOnly(['nickname', 'coins', 'bestScore', 'gamesPlayed', 'items', 'doubleJump', 'characters', 'character', 'updatedAt'])
+        && d.keys().hasAll(['nickname', 'coins', 'bestScore', 'gamesPlayed', 'items', 'doubleJump', 'characters', 'character', 'updatedAt'])
         && validNickname(d.nickname)
         && validCount(d.coins)
         && validCount(d.bestScore)
         && validCount(d.gamesPlayed)
         && validItems(d.items)
         && d.doubleJump is bool
+        && validCharacters(d)
         && d.updatedAt == request.time;
     }
 

@@ -1,3 +1,5 @@
+import { drawCharacter } from "./characters.js";
+
 // Endless runner on a <canvas>. All game units are "virtual pixels":
 // the world is 400 units tall and the canvas is scaled to fit the screen.
 
@@ -61,7 +63,7 @@ export class RunnerGame {
     if (this.running && this.paused) this.draw();
   }
 
-  /** @param {{shield:boolean, magnet:boolean, doubleCoins:boolean, doubleJump:boolean}} loadout */
+  /** @param {{shield:boolean, magnet:boolean, doubleCoins:boolean, doubleJump:boolean, character:object}} loadout */
   start(loadout) {
     this.resize();
     this.loadout = loadout;
@@ -541,36 +543,7 @@ export class RunnerGame {
     const b = this.playerBox();
     if (p.invuln > 0 && Math.floor(p.invuln * 12) % 2 === 0) ctx.globalAlpha = 0.45;
 
-    const body = "#ff7a18";
-    const skin = "#ffd0a6";
-    if (p.sliding && p.onGround) {
-      // Sliding: low, stretched pose
-      ctx.fillStyle = body;
-      roundRect(ctx, b.x, b.y + 6, b.w - 12, b.h - 6, 8);
-      ctx.fillStyle = skin;
-      ctx.beginPath();
-      ctx.arc(b.x + b.w - 8, b.y + 10, 10, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      const legSwing = p.onGround ? Math.sin(p.anim) * 9 : 6;
-      ctx.strokeStyle = "#2b2b44";
-      ctx.lineWidth = 6;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(b.x + b.w / 2, b.y + b.h - 16);
-      ctx.lineTo(b.x + b.w / 2 + legSwing, b.y + b.h - 2);
-      ctx.moveTo(b.x + b.w / 2, b.y + b.h - 16);
-      ctx.lineTo(b.x + b.w / 2 - legSwing, b.y + b.h - 2);
-      ctx.stroke();
-      ctx.fillStyle = body;
-      roundRect(ctx, b.x + 4, b.y + 16, b.w - 8, b.h - 30, 8);
-      ctx.fillStyle = skin;
-      ctx.beginPath();
-      ctx.arc(b.x + b.w / 2 + 2, b.y + 9, 10, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#e8505b"; // headband
-      ctx.fillRect(b.x + b.w / 2 - 8, b.y + 3, 20, 4);
-    }
+    drawCharacter(ctx, this.loadout.character, b, { sliding: p.sliding && p.onGround, anim: p.anim, airborne: !p.onGround });
     ctx.globalAlpha = 1;
 
     if (this.shield) {

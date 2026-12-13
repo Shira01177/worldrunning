@@ -137,6 +137,24 @@ input:focus { outline: none; border-color: #ff7a18; }
 .shop-info small { color: #555; }
 .shop-item .btn { width: auto; margin: 0; padding: 9px 14px; font-size: 0.95rem; white-space: nowrap; }
 
+.shop-section { margin: 14px 0 8px; font-size: 1.05rem; text-align: start; }
+.char-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+@media (max-width: 420px) { .char-grid { grid-template-columns: repeat(3, 1fr); } }
+.char-card {
+  background: #f3efe4;
+  border-radius: 14px;
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  border: 2px solid transparent;
+}
+.char-card.selected { border-color: #ff7a18; background: #ffe9d4; }
+.char-card .btn { margin: 0; padding: 6px 4px; font-size: 0.85rem; }
+.char-preview { width: 56px; height: 72px; display: block; }
+.char-preview.big { width: 70px; height: 90px; margin: -4px auto 4px; }
+
 .board { list-style: none; padding: 0; margin: 0; text-align: start; }
 .board li { display: flex; gap: 10px; align-items: center; padding: 9px 12px; border-radius: 12px; }
 .board li:nth-child(odd) { background: #f3efe4; }

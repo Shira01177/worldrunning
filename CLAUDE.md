@@ -15,6 +15,7 @@
   - `js/game.js`: מנוע המשחק
   - `js/firebase.js`: Firebase
   - `js/i18n.js`: כל הטקסטים בעברית ובאנגלית
+  - `js/characters.js`: הדמויות. כשמוסיפים דמות, צריך להוסיף את ה-id שלה גם ל-`characterIds()` ב-`firestore.rules`, ולשמור על איזון בין גברים לנשים.
   - `js/audio.js`: צלילים ומוזיקה, שנוצרים בקוד (Web Audio). לא מוסיפים קובצי שמע שאין עליהם רישיון ברור.
   - `css/style.css`: עיצוב
 - ספריית Firebase נטענת מ-`https://www.gstatic.com/firebasejs/<version>/...`. הגרסה צריכה להיות זהה לגרסת `firebase` ב-`package.json`.
