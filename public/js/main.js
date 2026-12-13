@@ -2,7 +2,7 @@ import { RunnerGame } from "./game.js";
 import { t, applyTranslations, toggleLang } from "./i18n.js";
 import * as audio from "./audio.js";
 import { ensureUser, loadPlayer, savePlayer, saveScore, saveWeekly, loadLeaderboard, loadWeeklyLeaderboard, emptyPlayer, normalizePlayer, USE_EMULATOR } from "./firebase.js";
-import { CHARACTERS, getCharacter, drawPreview } from "./characters.js";
+import { CHARACTERS, getCharacter, drawPreview, animatePreview } from "./characters.js";
 
 // Item names and descriptions come from i18n.js: item.<key>.name / item.<key>.desc
 const SHOP = [
@@ -130,7 +130,7 @@ function openMenu() {
   $("menu-best").textContent = p.bestScore;
   $("menu-active").textContent = activeLoadoutText();
   show("menu"); // show first, so the preview canvas has its size
-  drawPreview($("menu-char"), getCharacter(p.character));
+  animatePreview($("menu-char"), getCharacter(p.character));
   setStatus("menu-status", state.online ? "" : "menu.offline", !state.online);
 }
 
@@ -356,7 +356,7 @@ async function finishRun(result) {
   $("over-best").textContent = newBest ? t("over.newBest") : "";
   if (newBest) setTimeout(() => audio.play("newBest"), 600);
   setStatus("over-status", state.online ? "over.saving" : "over.offline", !state.online);
-  setTimeout(() => show("over"), 500);
+  setTimeout(() => show("over"), 300);
 
   const ok = await persist("over-status");
   if (ok) {
